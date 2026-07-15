@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Flaky Network - System Architecture Summary (C++)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #151b2c;
+            --accent-color: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.15);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --border-color: #1e293b;
+            --success-color: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px var(--accent-glow);
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            color: #ffffff;
+            margin-bottom: 1.25rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 1.5rem;
+            background-color: var(--accent-color);
+            border-radius: 4px;
+        }
+
+        p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .highlight {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .diagram {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            margin: 2rem 0;
+            background: #0f1423;
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px dashed var(--border-color);
+        }
+
+        .diagram-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .node {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #e2e8f0;
+        }
+
+        .node.mine {
+            background-color: #1e3a8a;
+            border-color: #3b82f6;
+            color: #93c5fd;
+        }
+
+        .arrow {
+            color: var(--text-secondary);
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-family: 'Outfit', sans-serif;
+            color: #ffffff;
+            font-weight: 600;
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        td {
+            color: var(--text-secondary);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .badge-success {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: var(--success-color);
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 4rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>The Flaky Network</h1>
+            <p>High-Reliability, Ultra-Low Latency Streaming over Flaky UDP</p>
+            <p style="margin-top: 0.5rem; font-size: 0.95rem; color: #60a5fa;">Candidate: Tanmay Panda (Roll No: 24AG10080)</p>
+        </header>
+
+        <div class="card">
+            <h2>System Architecture</h2>
+            <p>Our solution bridges the hostile network using a customized, header-light wire protocol running purely on standard loopback UDP sockets.</p>
+            
+            <div class="diagram">
+                <div class="diagram-row">
+                    <div class="node">Harness Source</div>
+                    <div class="arrow">--[Port 47010]--></div>
+                    <div class="node mine">SENDER (C++)</div>
+                    <div class="arrow">--[Port 47001]--></div>
+                    <div class="node">Hostile Relay</div>
+                </div>
+                <div class="arrow">↓ (Drops, Jitter, Duplication, Reordering)</div>
+                <div class="diagram-row">
+                    <div class="node">Hostile Relay</div>
+                    <div class="arrow">--[Port 47002]--></div>
+                    <div class="node mine">RECEIVER (C++)</div>
+                    <div class="arrow">--[Port 47020]--></div>
+                    <div class="node">Harness Player</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Key Design Decisions</h2>
+            <ul>
+                <li>
+                    <span class="highlight">1-Frame Selective Piggyback FEC:</span> 
+                    Every packet contains the current frame sequence number and payload, along with the previous frame's payload (frame <code style="color: #60a5fa;">i-1</code>). If frame <code style="color: #60a5fa;">i-1</code> is lost, the receiver recovers it instantly when the packet for frame <code style="color: #60a5fa;">i</code> arrives.
+                </li>
+                <li>
+                    <span class="highlight">Selective Redundancy for Overhead Control:</span> 
+                    Sending two full payloads (160B each) plus a 4-byte sequence number results in a 324-byte packet. This represents an overhead of <code style="color: #60a5fa;">324 / 160 = 2.025x</code>, which exceeds the strict 2.00x cap. To stay compliant, the sender omits the redundant piggyback payload on every 35th packet (<code style="color: #60a5fa;">seq % 35 == 0</code>), reducing average packet size to 319.42 bytes (<code style="color: #60a5fa;">1.996x</code> overhead).
+                </li>
+                <li>
+                    <span class="highlight">Zero-Latency Receiver Forwarding:</span> 
+                    Rather than implementing complex multi-threaded scheduling and timers (which introduce OS sleep/scheduling jitter and potential deadline misses), the receiver runs a single-threaded loop that parses incoming packets and forwards recovered frames to the player port immediately.
+                </li>
+                <li>
+                    <span class="highlight">O(1) Duplicate Elimination:</span> 
+                    The receiver maintains an in-memory bitmask array (<code style="color: #60a5fa;">played_frames</code>) of already-processed frame indices, ensuring duplicate frames (either from relay duplicates or FEC recovery) are immediately filtered out.
+                </li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>Performance & Verification</h2>
+            <p>The system was tested extensively across multiple seeds (1 to 5) using the hostile relay. The results confirm full compliance and stability:</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Profile</th>
+                        <th>Playout Delay</th>
+                        <th>Miss Rate Range (Seeds 1-5)</th>
+                        <th>Bandwidth Overhead</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Profile A</strong> (2% loss, 10-40ms delay, 0.5% dup)</td>
+                        <td>70 ms</td>
+                        <td>0.00% - 0.13%</td>
+                        <td>2.00x (1.996x actual)</td>
+                        <td><span class="badge badge-success">VALID</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Profile B</strong> (5% loss, 20-80ms delay, 1.0% dup)</td>
+                        <td>120 ms</td>
+                        <td>0.13% - 0.53%</td>
+                        <td>2.00x (1.996x actual)</td>
+                        <td><span class="badge badge-success">VALID</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            <p>Plivo Flaky Network Streaming Solution • Built in C++17 with Native Sockets</p>
+        </footer>
+    </div>
+</body>
+</html>
